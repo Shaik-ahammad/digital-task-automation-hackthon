@@ -1,0 +1,27 @@
+{
+    "name": "digital-task-automation",
+    "version": "1.0.0",
+    "description": "Digital Task & Deadline Automation System for Students",
+    "main": "server.js",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "node server.js"
+    },
+    "dependencies": {
+        "@google/generative-ai": "^0.21.0",
+        "cors": "^2.8.5",
+        "dotenv": "^16.6.1",
+        "express": "^4.18.2",
+        "node-cron": "^3.0.3",
+        "sql.js": "^1.10.0"
+    },
+    "keywords": [
+        "hackathon",
+        "automation",
+        "tasks",
+        "deadlines",
+        "ai"
+    ],
+    "author": "Hackathon Team",
+    "license": "MIT"
+}

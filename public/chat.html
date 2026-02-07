@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat - TaskFlow AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            TaskFlow AI
+        </a>
+        <ul class="navbar-nav">
+            <li><a href="/dashboard.html" class="nav-link">Dashboard</a></li>
+            <li><a href="/tasks.html" class="nav-link">Tasks</a></li>
+            <li><a href="/calendar.html" class="nav-link">Calendar</a></li>
+            <li><a href="/chat.html" class="nav-link active">AI Chat</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="chat-container">
+            <!-- Chat Messages -->
+            <div class="chat-messages" id="chatMessages">
+                <!-- Welcome message -->
+                <div class="chat-message assistant">
+                    <div class="chat-avatar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path
+                                d="M12 2a2 2 0 012 2c0 .74-.4 1.39-1 1.73v1.27h2a4 4 0 014 4v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a2 2 0 00-2-2h-2v2.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V9H9a2 2 0 00-2 2v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a4 4 0 014-4h2V5.73c-.6-.34-1-.99-1-1.73a2 2 0 012-2z" />
+                            <circle cx="12" cy="19" r="2" />
+                        </svg>
+                    </div>
+                    <div class="chat-bubble">
+                        <p>👋 Hi! I'm your AI Study Assistant.</p>
+                        <p style="margin-top: 0.5rem;">I can help you with:</p>
+                        <ul style="margin: 0.5rem 0 0 1.25rem; line-height: 1.8;">
+                            <li>Checking your upcoming deadlines</li>
+                            <li>Finding your most urgent tasks</li>
+                            <li>Suggesting better time management</li>
+                            <li>Answering questions about your schedule</li>
+                        </ul>
+                        <p style="margin-top: 0.75rem; color: var(--text-secondary);">Try asking me something! 👇</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <input type="text" class="chat-input" id="chatInput"
+                        placeholder="Ask me anything about your tasks..." onkeypress="handleKeyPress(event)">
+                    <button class="chat-send" id="sendBtn" onclick="sendMessage()">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="quick-prompts">
+                    <button class="quick-prompt" onclick="quickAsk('What tasks are due this week?')">📅 Due this
+                        week</button>
+                    <button class="quick-prompt" onclick="quickAsk('Which task is most urgent?')">🔥 Most
+                        urgent</button>
+                    <button class="quick-prompt" onclick="quickAsk('How many overdue tasks do I have?')">⚠️ Overdue
+                        tasks</button>
+                    <button class="quick-prompt" onclick="quickAsk('Give me a study plan for today')">📝 Study
+                        plan</button>
+                    <button class="quick-prompt" onclick="quickAsk('What should I prioritize?')">🎯 Priorities</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let isLoading = false;
+
+        // Load chat history on page load
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/api/chat/history`);
+                const data = await res.json();
+
+                if (data.success && data.history.length > 0) {
+                    const container = document.getElementById('chatMessages');
+                    // Keep the welcome message
+                    const welcomeMsg = container.firstElementChild;
+                    container.innerHTML = '';
+                    container.appendChild(welcomeMsg);
+
+                    data.history.forEach(msg => {
+                        addMessage(msg.role, msg.message, false);
+                    });
+                    scrollToBottom();
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+
+            if (!message || isLoading) return;
+
+            // Add user message
+            addMessage('user', message);
+            input.value = '';
+
+            // Show loading
+            isLoading = true;
+            const loadingId = showLoading();
+
+            try {
+                const res = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                const data = await res.json();
+
+                // Remove loading
+                removeLoading(loadingId);
+
+                // Add AI response
+                if (data.response) {
+                    addMessage('assistant', data.response);
+                } else {
+                    addMessage('assistant', 'Sorry, I encountered an error. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error sending message:', error);
+                removeLoading(loadingId);
+                addMessage('assistant', 'Sorry, I couldn\'t connect to the server. Please check if the server is running.');
+            }
+
+            isLoading = false;
+        }
+
+        // Add message to chat
+        function addMessage(role, content, scroll = true) {
+            const container = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${role}`;
+
+            const avatar = role === 'user'
+                ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+                : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a2 2 0 012 2c0 .74-.4 1.39-1 1.73v1.27h2a4 4 0 014 4v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a2 2 0 00-2-2h-2v2.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V9H9a2 2 0 00-2 2v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a4 4 0 014-4h2V5.73c-.6-.34-1-.99-1-1.73a2 2 0 012-2z"/><circle cx="12" cy="19" r="2"/></svg>';
+
+            // Format content (convert markdown-like formatting)
+            const formattedContent = formatMessage(content);
+
+            messageDiv.innerHTML = `
+        <div class="chat-avatar">${avatar}</div>
+        <div class="chat-bubble">${formattedContent}</div>
+      `;
+
+            container.appendChild(messageDiv);
+            if (scroll) scrollToBottom();
+        }
+
+        // Format message content
+        function formatMessage(content) {
+            // Convert line breaks
+            let formatted = content.replace(/\n/g, '<br>');
+
+            // Convert bold text **text**
+            formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Convert bullet points
+            formatted = formatted.replace(/^[•-]\s/gm, '• ');
+
+            return formatted;
+        }
+
+        // Show loading indicator
+        function showLoading() {
+            const container = document.getElementById('chatMessages');
+            const id = 'loading-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = id;
+            loadingDiv.className = 'chat-message assistant';
+            loadingDiv.innerHTML = `
+        <div class="chat-avatar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a2 2 0 012 2c0 .74-.4 1.39-1 1.73v1.27h2a4 4 0 014 4v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a2 2 0 00-2-2h-2v2.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V9H9a2 2 0 00-2 2v1.27c.6.34 1 .99 1 1.73a2 2 0 11-3-1.73V11a4 4 0 014-4h2V5.73c-.6-.34-1-.99-1-1.73a2 2 0 012-2z"/>
+            <circle cx="12" cy="19" r="2"/>
+          </svg>
+        </div>
+        <div class="chat-bubble" style="display: flex; align-items: center; gap: 0.5rem;">
+          <div class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></div>
+          <span style="color: var(--text-muted);">Thinking...</span>
+        </div>
+      `;
+            container.appendChild(loadingDiv);
+            scrollToBottom();
+            return id;
+        }
+
+        // Remove loading indicator
+        function removeLoading(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            const container = document.getElementById('chatMessages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Handle enter key
+        function handleKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Quick ask
+        function quickAsk(question) {
+            document.getElementById('chatInput').value = question;
+            sendMessage();
+        }
+
+        // Focus input on load
+        document.getElementById('chatInput').focus();
+
+        // Load history
+        loadHistory();
+    </script>
+</body>
+
+</html>

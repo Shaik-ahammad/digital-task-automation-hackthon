@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks - TaskFlow AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            TaskFlow AI
+        </a>
+        <ul class="navbar-nav">
+            <li><a href="/dashboard.html" class="nav-link">Dashboard</a></li>
+            <li><a href="/tasks.html" class="nav-link active">Tasks</a></li>
+            <li><a href="/calendar.html" class="nav-link">Calendar</a></li>
+            <li><a href="/chat.html" class="nav-link">AI Chat</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="container" style="padding-top: 2rem;">
+            <!-- Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <div>
+                    <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">📋 Task Manager</h1>
+                    <p style="color: var(--text-secondary);">Manage all your academic tasks in one place</p>
+                </div>
+                <button class="btn btn-primary" onclick="openTaskModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14m-7-7h14" />
+                    </svg>
+                    Add Task
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                    <div class="form-group" style="margin: 0;">
+                        <select class="form-control" id="filterStatus" onchange="loadTasks()">
+                            <option value="">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="due-soon">Due Soon</option>
+                            <option value="overdue">Overdue</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin: 0;">
+                        <select class="form-control" id="filterPriority" onchange="loadTasks()">
+                            <option value="">All Priority</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin: 0; flex: 1;">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search tasks..."
+                            oninput="loadTasks()">
+                    </div>
+                    <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </div>
+
+            <!-- Task List -->
+            <div class="task-list" id="taskList">
+                <div class="task-item" style="justify-content: center; color: var(--text-muted);">
+                    Loading tasks...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Add New Task</h3>
+                <button class="modal-close" onclick="closeTaskModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="taskForm">
+                    <input type="hidden" id="editTaskId">
+                    <div class="form-group">
+                        <label class="form-label">Task Title *</label>
+                        <input type="text" class="form-control" id="taskTitle"
+                            placeholder="e.g., Math Assignment Chapter 5" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="taskSubject" placeholder="e.g., Mathematics">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="taskDescription"
+                            placeholder="Add details about the task..."></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label">Deadline *</label>
+                            <input type="datetime-local" class="form-control" id="taskDeadline" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select class="form-control" id="taskPriority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTaskModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Delete Task?</h3>
+                <button class="modal-close" onclick="closeDeleteModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--text-secondary);">Are you sure you want to delete "<span
+                        id="deleteTaskTitle"></span>"? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let allTasks = [];
+        let deleteTaskId = null;
+
+        // Load all tasks
+        async function loadTasks() {
+            try {
+                const res = await fetch(`${API_BASE}/api/tasks`);
+                const data = await res.json();
+
+                if (data.success) {
+                    allTasks = data.tasks;
+                    renderTasks(filterTasks(allTasks));
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        // Filter tasks
+        function filterTasks(tasks) {
+            const status = document.getElementById('filterStatus').value;
+            const priority = document.getElementById('filterPriority').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            return tasks.filter(task => {
+                if (status && task.status !== status) return false;
+                if (priority && task.priority !== priority) return false;
+                if (search && !task.title.toLowerCase().includes(search) && !(task.subject || '').toLowerCase().includes(search)) return false;
+                return true;
+            });
+        }
+
+        // Clear filters
+        function clearFilters() {
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterPriority').value = '';
+            document.getElementById('searchInput').value = '';
+            renderTasks(allTasks);
+        }
+
+        // Render tasks
+        function renderTasks(tasks) {
+            const container = document.getElementById('taskList');
+
+            if (tasks.length === 0) {
+                container.innerHTML = `
+          <div class="card" style="text-align: center; padding: 3rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📝</div>
+            <h3 style="margin-bottom: 0.5rem;">No tasks found</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Create your first task to get started!</p>
+            <button class="btn btn-primary" onclick="openTaskModal()">Add Task</button>
+          </div>
+        `;
+                return;
+            }
+
+            container.innerHTML = tasks.map(task => {
+                const deadline = new Date(task.deadline);
+                const timeLeft = getTimeLeft(deadline);
+
+                return `
+          <div class="task-item">
+            <div class="task-checkbox ${task.status === 'completed' ? 'completed' : ''}" onclick="toggleComplete(${task.id}, '${task.status}')">
+              ${task.status === 'completed' ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>' : ''}
+            </div>
+            <div class="task-content" style="${task.status === 'completed' ? 'text-decoration: line-through; opacity: 0.6;' : ''}">
+              <div class="task-title">${task.title}</div>
+              <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                ${task.description || ''}
+              </div>
+              <div class="task-meta">
+                <span class="badge badge-priority-${task.priority}">${task.priority}</span>
+                <span class="badge badge-status-${task.status}">${task.status.replace('-', ' ')}</span>
+                <span>📚 ${task.subject || 'General'}</span>
+                <span>⏰ ${deadline.toLocaleDateString()} ${deadline.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span style="color: ${task.status === 'overdue' ? 'var(--danger)' : task.status === 'due-soon' ? 'var(--warning)' : 'inherit'};">${timeLeft}</span>
+              </div>
+            </div>
+            <div class="task-actions">
+              <button class="btn btn-sm btn-secondary" onclick="editTask(${task.id})">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="openDeleteModal(${task.id}, '${task.title.replace(/'/g, "\\'")}')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+            }).join('');
+        }
+
+        // Get time left string
+        function getTimeLeft(deadline) {
+            const now = new Date();
+            const diff = deadline - now;
+
+            if (diff < 0) {
+                const hours = Math.abs(Math.floor(diff / (1000 * 60 * 60)));
+                return hours < 24 ? `${hours}h overdue` : `${Math.floor(hours / 24)}d overdue`;
+            }
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            if (hours < 1) return `${Math.floor(diff / (1000 * 60))}m left`;
+            if (hours < 24) return `${hours}h left`;
+            return `${Math.floor(hours / 24)}d left`;
+        }
+
+        // Toggle task completion
+        async function toggleComplete(id, currentStatus) {
+            try {
+                if (currentStatus === 'completed') {
+                    await fetch(`${API_BASE}/api/tasks/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'pending' })
+                    });
+                } else {
+                    await fetch(`${API_BASE}/api/tasks/${id}/complete`, { method: 'POST' });
+                }
+                loadTasks();
+            } catch (error) {
+                console.error('Error toggling task:', error);
+            }
+        }
+
+        // Modal functions
+        function openTaskModal(taskId = null) {
+            document.getElementById('taskModal').classList.add('active');
+            document.getElementById('modalTitle').textContent = taskId ? 'Edit Task' : 'Add New Task';
+            document.getElementById('editTaskId').value = taskId || '';
+
+            if (!taskId) {
+                document.getElementById('taskForm').reset();
+                const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                document.getElementById('taskDeadline').value = tomorrow.toISOString().slice(0, 16);
+            }
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').classList.remove('active');
+            document.getElementById('taskForm').reset();
+        }
+
+        // Edit task
+        function editTask(id) {
+            const task = allTasks.find(t => t.id === id);
+            if (task) {
+                openTaskModal(id);
+                document.getElementById('taskTitle').value = task.title;
+                document.getElementById('taskSubject').value = task.subject || '';
+                document.getElementById('taskDescription').value = task.description || '';
+                document.getElementById('taskDeadline').value = task.deadline.slice(0, 16);
+                document.getElementById('taskPriority').value = task.priority;
+            }
+        }
+
+        // Save task
+        async function saveTask() {
+            const id = document.getElementById('editTaskId').value;
+            const title = document.getElementById('taskTitle').value;
+            const subject = document.getElementById('taskSubject').value;
+            const description = document.getElementById('taskDescription').value;
+            const deadline = document.getElementById('taskDeadline').value;
+            const priority = document.getElementById('taskPriority').value;
+
+            if (!title || !deadline) {
+                alert('Please fill in required fields');
+                return;
+            }
+
+            try {
+                const url = id ? `${API_BASE}/api/tasks/${id}` : `${API_BASE}/api/tasks`;
+                const method = id ? 'PUT' : 'POST';
+
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, subject, description, deadline, priority })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    closeTaskModal();
+                    loadTasks();
+                }
+            } catch (error) {
+                console.error('Error saving task:', error);
+            }
+        }
+
+        // Delete modal
+        function openDeleteModal(id, title) {
+            deleteTaskId = id;
+            document.getElementById('deleteTaskTitle').textContent = title;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('active');
+            deleteTaskId = null;
+        }
+
+        async function confirmDelete() {
+            if (deleteTaskId) {
+                try {
+                    await fetch(`${API_BASE}/api/tasks/${deleteTaskId}`, { method: 'DELETE' });
+                    closeDeleteModal();
+                    loadTasks();
+                } catch (error) {
+                    console.error('Error deleting task:', error);
+                }
+            }
+        }
+
+        // Close modals on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+
+        // Initial load
+        loadTasks();
+    </script>
+</body>
+
+</html>

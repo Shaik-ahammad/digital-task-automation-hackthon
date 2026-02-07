@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar - TaskFlow AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <a href="/" class="navbar-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            TaskFlow AI
+        </a>
+        <ul class="navbar-nav">
+            <li><a href="/dashboard.html" class="nav-link">Dashboard</a></li>
+            <li><a href="/tasks.html" class="nav-link">Tasks</a></li>
+            <li><a href="/calendar.html" class="nav-link active">Calendar</a></li>
+            <li><a href="/chat.html" class="nav-link">AI Chat</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-wrapper">
+        <div class="container" style="padding-top: 2rem;">
+            <!-- Header -->
+            <div class="calendar-header">
+                <div>
+                    <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">📅 Deadline Calendar</h1>
+                    <p style="color: var(--text-secondary);" id="currentMonthYear">Loading...</p>
+                </div>
+                <div class="calendar-nav">
+                    <button class="btn btn-secondary" onclick="prevMonth()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-secondary" onclick="goToToday()">Today</button>
+                    <button class="btn btn-secondary" onclick="nextMonth()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 16px; height: 16px; background: rgba(239, 68, 68, 0.3); border-radius: 4px;">
+                        </div>
+                        <span style="color: var(--text-secondary); font-size: 0.875rem;">High Priority</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div
+                            style="width: 16px; height: 16px; background: rgba(245, 158, 11, 0.3); border-radius: 4px;">
+                        </div>
+                        <span style="color: var(--text-secondary); font-size: 0.875rem;">Medium Priority</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div
+                            style="width: 16px; height: 16px; background: rgba(16, 185, 129, 0.3); border-radius: 4px;">
+                        </div>
+                        <span style="color: var(--text-secondary); font-size: 0.875rem;">Low Priority</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div class="card" style="padding: 0; overflow: hidden;">
+                <div class="calendar-grid" id="calendarGrid">
+                    <!-- Calendar will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Details Modal -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTaskTitle">Task Details</h3>
+                <button class="modal-close" onclick="closeModal()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="modalTaskDetails">
+                <!-- Task details will be rendered here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+                <a href="/tasks.html" class="btn btn-primary">Manage Tasks</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let currentDate = new Date();
+        let allTasks = [];
+
+        const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+        // Load tasks
+        async function loadTasks() {
+            try {
+                const res = await fetch(`${API_BASE}/api/tasks`);
+                const data = await res.json();
+                if (data.success) {
+                    allTasks = data.tasks;
+                    renderCalendar();
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        // Render calendar
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById('currentMonthYear').textContent = `${MONTHS[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+            let html = '';
+
+            // Day headers
+            DAYS.forEach(day => {
+                html += `<div class="calendar-day-header">${day}</div>`;
+            });
+
+            // Previous month days
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const day = daysInPrevMonth - i;
+                html += `<div class="calendar-day other-month"><span class="calendar-date">${day}</span></div>`;
+            }
+
+            // Current month days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === todayStr;
+                const dayTasks = getTasksForDate(dateStr);
+
+                html += `
+          <div class="calendar-day ${isToday ? 'today' : ''}" onclick="showDayTasks('${dateStr}')">
+            <span class="calendar-date">${day}</span>
+            <div class="calendar-events">
+              ${dayTasks.slice(0, 3).map(task => `
+                <div class="calendar-event ${task.priority}" title="${task.title}">
+                  ${task.title}
+                </div>
+              `).join('')}
+              ${dayTasks.length > 3 ? `<div class="calendar-event" style="background: var(--bg-glass);">+${dayTasks.length - 3} more</div>` : ''}
+            </div>
+          </div>
+        `;
+            }
+
+            // Next month days
+            const totalCells = firstDay + daysInMonth;
+            const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let day = 1; day <= remainingCells; day++) {
+                html += `<div class="calendar-day other-month"><span class="calendar-date">${day}</span></div>`;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // Get tasks for a specific date
+        function getTasksForDate(dateStr) {
+            return allTasks.filter(task => {
+                const taskDate = task.deadline.split('T')[0];
+                return taskDate === dateStr && task.status !== 'completed';
+            });
+        }
+
+        // Show tasks for a day
+        function showDayTasks(dateStr) {
+            const tasks = getTasksForDate(dateStr);
+            const date = new Date(dateStr);
+
+            document.getElementById('modalTaskTitle').textContent = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const detailsDiv = document.getElementById('modalTaskDetails');
+
+            if (tasks.length === 0) {
+                detailsDiv.innerHTML = `
+          <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+            <p>No tasks due on this day</p>
+          </div>
+        `;
+            } else {
+                detailsDiv.innerHTML = `
+          <div class="task-list">
+            ${tasks.map(task => {
+                    const deadline = new Date(task.deadline);
+                    return `
+                <div class="task-item" style="padding: 1rem;">
+                  <div class="task-content">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-meta" style="margin-top: 0.5rem;">
+                      <span class="badge badge-priority-${task.priority}">${task.priority}</span>
+                      <span class="badge badge-status-${task.status}">${task.status.replace('-', ' ')}</span>
+                      <span>⏰ ${deadline.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                    ${task.description ? `<p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem;">${task.description}</p>` : ''}
+                  </div>
+                </div>
+              `;
+                }).join('')}
+          </div>
+        `;
+            }
+
+            document.getElementById('taskModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('taskModal').classList.remove('active');
+        }
+
+        // Navigation
+        function prevMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function goToToday() {
+            currentDate = new Date();
+            renderCalendar();
+        }
+
+        // Close modal on overlay click
+        document.getElementById('taskModal').addEventListener('click', (e) => {
+            if (e.target.id === 'taskModal') closeModal();
+        });
+
+        // Initial load
+        loadTasks();
+    </script>
+</body>
+
+</html>
